@@ -28,8 +28,11 @@ def main() -> int:
         "git@github.com:NXEdge/SHD-Ignition-BOI1.git",
         "ssh://git@github.com/NXEdge/SHD-Ignition-BOI1",
         "https://user:secret@github.com/NXEdge/SHD-Ignition-BOI1.git",
+        "git@github-mitchwindoo:NXEdge/SHD-Ignition-BOI1.git",
+        "https://github-mitchwindoo/NXEdge/SHD-Ignition-BOI1",
     ):
         assert rollup.normalize_repo_origin(remote) == expected_origin
+    assert rollup.normalize_repo_origin("git@github-corp.example.com:NXEdge/SHD-Ignition-BOI1") != expected_origin
     assert rollup.normalize_repo_origin("https://github.com/NXEdge/SHD-Ignition-BOI1-Fork") != expected_origin
     assert rollup.normalize_repo_origin("https://github.com.evil.test/NXEdge/SHD-Ignition-BOI1") != expected_origin
 
@@ -218,6 +221,74 @@ def main() -> int:
                 assert collector.main(arguments) == 0
                 second_rows = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines()]
                 assert second_rows == first_rows
+        finally:
+            collector.fetch_pricing = original_fetch_pricing
+
+    # Step 5: Project/chat sessions under <home>/chats never bill the ~/.copilot repo.
+    with tempfile.TemporaryDirectory() as directory:
+        home = Path(directory).resolve()
+        database = home / "session-store.db"
+        usage_dir = home / "copilot-usage"
+        usage_dir.mkdir()
+        ledger = usage_dir / "copilot-credit-usage.jsonl"
+        (usage_dir / "acs-billing-projects.json").write_text(
+            json.dumps({"projects": [], "session_overrides": [{"session_id": "chat-override", "repository": "o/gamma"}]}),
+            encoding="utf-8",
+        )
+        ids = {name: f"{index:08d}-0000-4000-8000-000000000000" for index, name in enumerate(("alpha", "beta"))}
+
+        def state(session_id: str, cwd: str, repository: str | None = None, children: tuple = ()) -> None:
+            folder = home / "session-state" / session_id
+            folder.mkdir(parents=True)
+            repo_line = f"repository: {repository}\n" if repository else ""
+            (folder / "workspace.yaml").write_text(f"id: {session_id}\ncwd: {cwd}\n{repo_line}", encoding="utf-8")
+            lines = []
+            for index, child in enumerate(children):
+                lines.append({"type": "tool.execution_start", "data": {"toolName": "create_session", "toolCallId": f"c{index}"}})
+                lines.append({"type": "tool.execution_complete", "data": {"toolCallId": f"c{index}", "result": {"content": f"Created session (id: {child})."}}})
+            (folder / "events.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+
+        chats = home / "chats" / "2026-01-01"
+        state(ids["alpha"], str(home / "missing-a"), "o/alpha")
+        state(ids["beta"], str(home / "missing-b"), "o/beta")
+        state("chat-override", str(chats / "a"), children=(ids["alpha"], ids["beta"]))
+        state("chat-single", str(chats / "b"), children=(ids["alpha"],))
+        state("chat-mixed", str(chats / "c"), children=(ids["alpha"], ids["beta"]))
+        state("chat-none", str(chats / "d"))
+        connection = sqlite3.connect(database)
+        connection.execute("CREATE TABLE sessions (id TEXT, cwd TEXT, repository TEXT, branch TEXT, created_at TEXT, host_type TEXT)")
+        connection.execute(
+            "CREATE TABLE assistant_usage_events (id INTEGER, session_id TEXT, turn_index INTEGER, model TEXT, "
+            "copilot_usage_model TEXT, input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER, "
+            "cache_write_tokens INTEGER, created_at TEXT)"
+        )
+        chat_ids = ("chat-override", "chat-single", "chat-mixed", "chat-none")
+        connection.executemany(
+            "INSERT INTO sessions VALUES (?, ?, NULL, 'main', '2026-01-01T00:00:00Z', NULL)",
+            [(session_id, str(chats / letter)) for session_id, letter in zip(chat_ids, "abcd")],
+        )
+        connection.executemany(
+            "INSERT INTO assistant_usage_events VALUES (?, ?, 0, 'gpt-6-luna', 'gpt-6-luna', 100, 20, 40, 10, '2026-01-01T00:01:00Z')",
+            list(enumerate(chat_ids)),
+        )
+        connection.commit()
+        connection.close()
+        original_fetch_pricing = collector.fetch_pricing
+        collector.fetch_pricing = lambda timeout=20: (prices, "2026-09-28", "fixture")
+        try:
+            with redirect_stdout(StringIO()):
+                collector.main(["--all-repositories", "--session-db", str(database), "--ledger", str(ledger)])
+            rows = {row["session_id"]: row for row in map(json.loads, ledger.read_text(encoding="utf-8").splitlines())}
+            assert rows["chat-override"]["repo_remote"] == "https://github.com/o/gamma"
+            assert rows["chat-single"]["repo_remote"] == "https://github.com/o/alpha"
+            assert rows["chat-mixed"]["repo_remote"] == "unknown" and "o/alpha, o/beta" in rows["chat-mixed"]["notes"]
+            assert rows["chat-none"]["repo_remote"] == "unknown"
+
+            ledger.unlink()
+            with redirect_stdout(StringIO()):
+                collector.main(["--repo-origin", "https://github.com/o/alpha", "--workspace", str(home / "nowhere"),
+                                "--session-db", str(database), "--ledger", str(ledger)])
+            assert [json.loads(line)["session_id"] for line in ledger.read_text(encoding="utf-8").splitlines()] == ["chat-single"]
         finally:
             collector.fetch_pricing = original_fetch_pricing
 

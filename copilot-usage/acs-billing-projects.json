@@ -67,5 +67,13 @@
       "project_name": "Zoroco Logs (non-repo workspace)",
       "client": "internal"
     }
+  ],
+  "session_overrides_description": "Optional. Attributes Copilot app Project coordinator and standalone chat sessions (cwd under ~/.copilot/chats/) to a repository. Match by session_id first, then case-insensitive session_name. repository is owner/repo on github.com; optional main_checkout is the local main working tree for the per-repo usage doc. Without an entry, the repository shared by all child sessions is used; mixed or no children stay unknown.",
+  "session_overrides": [
+    {
+      "session_id": "358801ae-fdfd-4989-aa4c-dbdedc4228fc",
+      "session_name": "Covia Model PLC Program",
+      "repository": "advancedcontrolsystems/plc-covia-emmett"
+    }
   ]
 }

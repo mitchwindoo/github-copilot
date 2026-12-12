@@ -28,7 +28,30 @@
         "timeoutSec": 10
       }
     ],
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "python3 \"$HOME/.copilot/hooks/scripts/session_usage_ledger.py\"",
+        "powershell": "python \"$HOME\\.copilot\\hooks\\scripts\\session_usage_ledger.py\"",
+        "cwd": ".",
+        "timeoutSec": 15
+      }
+    ],
     "sessionEnd": [
+      {
+        "type": "command",
+        "bash": "python3 \"$HOME/.copilot/hooks/scripts/session_usage_ledger.py\"",
+        "powershell": "python \"$HOME\\.copilot\\hooks\\scripts\\session_usage_ledger.py\"",
+        "cwd": ".",
+        "timeoutSec": 15
+      },
+      {
+        "type": "command",
+        "bash": "python3 \"$HOME/.copilot/hooks/scripts/credit_collect_hook.py\"",
+        "powershell": "python \"$HOME\\.copilot\\hooks\\scripts\\credit_collect_hook.py\"",
+        "cwd": ".",
+        "timeoutSec": 10
+      },
       {
         "type": "command",
         "bash": "python3 /Users/mitch/.copilot/hooks/scripts/secrets_scanner.py",

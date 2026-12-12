@@ -61,6 +61,9 @@ def normalize_repo_origin(value: str | None) -> str | None:
             return None
 
     host = host.lower()
+    # Dotless "github-<account>" hosts are SSH config aliases for github.com (per-account keys).
+    if re.fullmatch(r"github-[a-z0-9_-]+", host):
+        host = "github.com"
     if port is not None and port not in {22, 80, 443, 9418}:
         host = f"{host}:{port}"
     path = "/" + "/".join(part for part in path.split("/") if part)

@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import importlib
 
 rollup = importlib.import_module("copilot-credit-rollup")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hooks" / "scripts"))
+attribution = importlib.import_module("session_attribution")
 
 PRICING_URL = "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing"
 DEFAULT_HOME = Path(os.environ.get("COPILOT_HOME", Path.home() / ".copilot")).expanduser()
@@ -286,7 +288,23 @@ def matches_repository(value: str | None, slug: str, host: str) -> bool:
     return candidate.lower() == slug if host == "github.com" else candidate == slug
 
 
-def discover_all_sessions(connection: sqlite3.Connection) -> tuple[dict[str, dict], int]:
+def chat_session_origin(copilot_home: Path | None, session_id: str, cwd: str | None, overrides: Path | None) -> tuple[bool, str | None, str | None, str | None]:
+    """(is_chat, origin, repo_name, note) for Project/chat sessions under <COPILOT_HOME>/chats."""
+    if copilot_home is None or not attribution.is_chat_workspace(cwd, str(copilot_home)):
+        return False, None, None, None
+    resolved = attribution.resolve_chat_session(
+        str(copilot_home), session_id, overrides_path=str(overrides) if overrides else None
+    )
+    repository = resolved["repository"]
+    origin = rollup.normalize_repo_origin(f"https://github.com/{repository}") if repository else None
+    return True, origin, repository, resolved["note"]
+
+
+def discover_all_sessions(
+    connection: sqlite3.Connection,
+    copilot_home: Path | None = None,
+    overrides: Path | None = None,
+) -> tuple[dict[str, dict], int]:
     """Collect every local session, resolving each one's own repository origin."""
     rows = connection.execute(
         """
@@ -301,6 +319,22 @@ def discover_all_sessions(connection: sqlite3.Connection) -> tuple[dict[str, dic
 
     for row in rows:
         cwd = row["cwd"] or ""
+        is_chat, chat_origin, chat_repo, chat_note = chat_session_origin(copilot_home, row["id"], cwd, overrides)
+        if is_chat:
+            if not chat_origin:
+                unresolved += 1
+            sessions[row["id"]] = {
+                "session_id": row["id"],
+                "workspace_path": cwd,
+                "repo_name": chat_repo or UNKNOWN,
+                "repo_remote": chat_origin or UNKNOWN,
+                "branch": UNKNOWN,
+                "session_created_at_utc": utc_timestamp(row["created_at"]),
+                "client": "copilot-app",
+                "origin_inferred": False,
+                "attribution_note": chat_note,
+            }
+            continue
         if cwd not in origin_cache:
             origin_cache[cwd] = git_origin(cwd)
         discovered_origin = origin_cache[cwd]
@@ -329,6 +363,8 @@ def discover_sessions(
     connection: sqlite3.Connection,
     origin: str,
     workspace_root: Path,
+    copilot_home: Path | None = None,
+    overrides: Path | None = None,
 ) -> tuple[dict[str, dict], int]:
     slug = repository_slug(origin)
     host = origin.split("/", 3)[2].split(":", 1)[0]
@@ -336,10 +372,14 @@ def discover_sessions(
         """
         SELECT id, cwd, repository, branch, created_at, host_type
         FROM sessions
-        WHERE lower(repository) = lower(?) OR cwd = ?
+        WHERE lower(repository) = lower(?) OR cwd = ? OR cwd LIKE ?
         ORDER BY created_at, id
         """,
-        (rollup.repo_name_from_origin(origin), str(workspace_root)),
+        (
+            rollup.repo_name_from_origin(origin),
+            str(workspace_root),
+            f"{copilot_home}{os.sep}chats{os.sep}%" if copilot_home else "",
+        ),
     ).fetchall()
     sessions: dict[str, dict] = {}
     out_of_scope = 0
@@ -347,7 +387,23 @@ def discover_sessions(
 
     for row in rows:
         cwd = row["cwd"]
-        if cwd not in origin_cache:
+        is_chat, chat_origin, chat_repo, chat_note = chat_session_origin(copilot_home, row["id"], cwd, overrides)
+        if is_chat:
+            # Project/chat sessions join only the repository they resolve to; others are not candidates.
+            if chat_origin == origin:
+                sessions[row["id"]] = {
+                    "session_id": row["id"],
+                    "workspace_path": cwd,
+                    "repo_name": chat_repo,
+                    "repo_remote": chat_origin,
+                    "branch": UNKNOWN,
+                    "session_created_at_utc": utc_timestamp(row["created_at"]),
+                    "client": "copilot-app",
+                    "origin_inferred": False,
+                    "attribution_note": chat_note,
+                }
+            continue
+        if (cwd or "") not in origin_cache:
             origin_cache[cwd or ""] = git_origin(cwd)
         discovered_origin = origin_cache[cwd or ""]
         has_matching_slug = matches_repository(row["repository"], slug, host)
@@ -424,6 +480,8 @@ def make_usage_record(
     )
     if session["origin_inferred"]:
         notes += " Repository origin inferred from the matching GitHub owner/repository metadata."
+    if session.get("attribution_note"):
+        notes += " " + session["attribution_note"]
     uncached_input = None
     if all(event[field] is not None for field in ("input_tokens", "cache_read_tokens", "cache_write_tokens")):
         uncached_input = int(event["input_tokens"]) - int(event["cache_read_tokens"]) - int(event["cache_write_tokens"])
@@ -479,6 +537,8 @@ def make_session_marker(session: dict, recorded_at: str) -> dict:
     note = "No assistant_usage_events in the local session store at collection time; usage is unknown, not confirmed zero."
     if session["origin_inferred"]:
         note += " Repository origin inferred from the matching GitHub owner/repository metadata."
+    if session.get("attribution_note"):
+        note += " " + session["attribution_note"]
     return {
         "schema_version": 1,
         "record_kind": "session_marker",
@@ -555,10 +615,12 @@ def main(argv: list[str] | None = None) -> int:
         }
         if required_tables != {"sessions", "assistant_usage_events"}:
             raise ValueError("session database is missing sessions or assistant_usage_events")
+        copilot_home = session_db.parent
+        overrides = ledger_path.parent / "acs-billing-projects.json"
         if args.all_repositories:
-            sessions, out_of_scope = discover_all_sessions(connection)
+            sessions, out_of_scope = discover_all_sessions(connection, copilot_home, overrides)
         else:
-            sessions, out_of_scope = discover_sessions(connection, origin, workspace_root)
+            sessions, out_of_scope = discover_sessions(connection, origin, workspace_root, copilot_home, overrides)
         event_rows = []
         session_ids = list(sessions)
         for offset in range(0, len(session_ids), 900):
