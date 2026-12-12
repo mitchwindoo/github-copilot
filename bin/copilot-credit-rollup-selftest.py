@@ -137,9 +137,12 @@ def main() -> int:
 
         # Real ledger: rollup totals must equal a direct sum of the source records.
         ledger = rollup.DEFAULT_LEDGER
-        if ledger.is_file():
+        if rollup.ledger_files(ledger):
             live = rollup.build_summary(ledger)
-            records = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines() if line.strip()]
+            records = [json.loads(line) for _, _, line in rollup.iter_ledger_lines(ledger) if line.strip()]
+            for path in rollup.ledger_files(ledger):
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    assert rollup.ledger_file_for(ledger, json.loads(line)) == path, (path, line[:120])
             usage_records = [r for r in records if r.get("record_kind") != "session_marker"]
             keys = [r["record_key"] for r in records]
             assert len(keys) == len(set(keys)), "ledger contains duplicate record_key values"

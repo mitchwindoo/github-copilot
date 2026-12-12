@@ -13,13 +13,14 @@ This is **best-effort**, not a billing export. The local session store provides 
 
 | Shell | Path |
 | --- | --- |
-| POSIX | `${COPILOT_HOME:-$HOME/.copilot}/copilot-usage/copilot-credit-usage.jsonl` |
-| PowerShell | `$(if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' })\copilot-usage\copilot-credit-usage.jsonl` |
+| POSIX | `${COPILOT_HOME:-$HOME/.copilot}/copilot-usage/ledger/copilot-credit-usage-YYYY-Www.jsonl` |
+| PowerShell | `$(if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' })\copilot-usage\ledger\copilot-credit-usage-YYYY-Www.jsonl` |
 
-- Create the `copilot-usage` directory and the file on first write.
+- The ledger is a directory of per-ISO-week JSONL files (for example `copilot-credit-usage-2026-W50.jsonl`), keeping each file far below GitHub's 50 MB warning. A row's week comes from `session_created_at_utc` (falling back to `recorded_at_utc`), the same timestamp the rollup buckets by; rows without either go to `copilot-credit-usage-unknown.jsonl`. Every reader (collector, rollup, report, selftests) reads all files, and `record_key` deduplication spans all of them. The former single `copilot-usage/copilot-credit-usage.jsonl` was split byte-for-byte; tools still accept a single `.jsonl` path via `--ledger`.
+- The collector creates the directory and week files on first write.
 - The ledger is intentionally versionable so it can be synced across systems. Treat every line as shareable: write only the fields below, never sensitive data.
 - Append; never replace the source ledger. Rebuild the summary and HTML report from it after collection.
-- When merging copies from multiple systems, retain all lines. `record_key` includes the session, local usage-event ID, and a fingerprint of its immutable telemetry fields, so same-ID events with different usage do not collide; rollup drops exact duplicates.
+- When merging copies from multiple systems, run `python bin/copilot-credit-collect.py --import-ledger <file-or-ledger-dir>`. It appends each foreign line unchanged to its week file and skips any `record_key` already present in any week file. Retain all lines. `record_key` includes the session, local usage-event ID, and a fingerprint of its immutable telemetry fields, so same-ID events with different usage do not collide; rollup drops exact duplicates.
 - Repository grouping is by normalized, credential-free `repo_remote` origin, not workspace path or display name. HTTPS, SSH, and scp-style remotes for the same host/path normalize to the same canonical HTTPS origin. Dotless `github-<account>` SSH config aliases (for example `git@github-mitchwindoo:owner/repo`) normalize to `github.com`. A missing origin stays isolated by workspace/session identity; never merge it by repo name alone.
 - Append only. Never rewrite, reorder, or delete existing lines, except to remove a line that contains sensitive data.
 
@@ -85,7 +86,11 @@ Prefer the client's file-editing tool. When only a shell is available, serialize
 
 ```powershell
 $ledgerRoot = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' }
-$ledger = Join-Path $ledgerRoot 'copilot-usage\copilot-credit-usage.jsonl'
+# PowerShell 7+: file the row under the ISO week of its UTC session_created_at_utc.
+$utc = ([datetimeoffset]$record.session_created_at_utc).UtcDateTime
+$week = [System.Globalization.ISOWeek]::GetWeekOfYear($utc).ToString('00')
+$year = [System.Globalization.ISOWeek]::GetYear($utc)
+$ledger = Join-Path $ledgerRoot "copilot-usage\ledger\copilot-credit-usage-$year-W$week.jsonl"
 New-Item -ItemType Directory -Force -Path (Split-Path $ledger) | Out-Null
 $record | ConvertTo-Json -Compress -Depth 5 | Add-Content -LiteralPath $ledger -Encoding utf8
 ```

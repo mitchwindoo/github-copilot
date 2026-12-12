@@ -230,7 +230,7 @@ def main() -> int:
         database = home / "session-store.db"
         usage_dir = home / "copilot-usage"
         usage_dir.mkdir()
-        ledger = usage_dir / "copilot-credit-usage.jsonl"
+        ledger = usage_dir / "ledger"
         (usage_dir / "acs-billing-projects.json").write_text(
             json.dumps({"projects": [], "session_overrides": [{"session_id": "chat-override", "repository": "o/gamma"}]}),
             encoding="utf-8",
@@ -278,17 +278,27 @@ def main() -> int:
         try:
             with redirect_stdout(StringIO()):
                 collector.main(["--all-repositories", "--session-db", str(database), "--ledger", str(ledger)])
-            rows = {row["session_id"]: row for row in map(json.loads, ledger.read_text(encoding="utf-8").splitlines())}
+            assert [path.name for path in rollup.ledger_files(ledger)] == ["copilot-credit-usage-2026-W01.jsonl"]
+            rows = {row["session_id"]: row for row in (json.loads(line) for _, _, line in rollup.iter_ledger_lines(ledger))}
             assert rows["chat-override"]["repo_remote"] == "https://github.com/o/gamma"
             assert rows["chat-single"]["repo_remote"] == "https://github.com/o/alpha"
             assert rows["chat-mixed"]["repo_remote"] == "unknown" and "o/alpha, o/beta" in rows["chat-mixed"]["notes"]
             assert rows["chat-none"]["repo_remote"] == "unknown"
 
-            ledger.unlink()
+            # Another system's copy merges byte-for-byte; keys present in any week file are skipped.
+            foreign = home / "vm.jsonl"
+            first_line = next(line for _, _, line in rollup.iter_ledger_lines(ledger))
+            new_row = '{"record_key":"vm:usage:1", "session_id":"vm",  "session_created_at_utc":"2026-02-03T00:00:00Z"}\n'
+            foreign.write_text(first_line + new_row, encoding="utf-8")
+            assert collector.import_ledger(foreign, ledger) == (1, 1)
+            assert collector.import_ledger(foreign, ledger) == (0, 2)
+            assert (ledger / "copilot-credit-usage-2026-W06.jsonl").read_text(encoding="utf-8") == new_row
+
+            single = usage_dir / "single.jsonl"
             with redirect_stdout(StringIO()):
                 collector.main(["--repo-origin", "https://github.com/o/alpha", "--workspace", str(home / "nowhere"),
-                                "--session-db", str(database), "--ledger", str(ledger)])
-            assert [json.loads(line)["session_id"] for line in ledger.read_text(encoding="utf-8").splitlines()] == ["chat-single"]
+                                "--session-db", str(database), "--ledger", str(single)])
+            assert [json.loads(line)["session_id"] for line in single.read_text(encoding="utf-8").splitlines()] == ["chat-single"]
         finally:
             collector.fetch_pricing = original_fetch_pricing
 

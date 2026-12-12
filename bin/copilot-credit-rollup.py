@@ -31,10 +31,43 @@ BILLING_DAY = 21
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_USAGE_DIR = REPO_ROOT / "copilot-usage"
-DEFAULT_LEDGER = DEFAULT_USAGE_DIR / "copilot-credit-usage.jsonl"
+DEFAULT_LEDGER = DEFAULT_USAGE_DIR / "ledger"
+LEDGER_PREFIX = "copilot-credit-usage-"
 DEFAULT_SUMMARY = DEFAULT_USAGE_DIR / "copilot-credit-usage-summary.json"
 DEFAULT_PROJECTS = DEFAULT_USAGE_DIR / "acs-billing-projects.json"
 UNKNOWN = "unknown"
+
+
+def ledger_files(ledger: Path) -> list[Path]:
+    """A ledger is a directory of per-ISO-week JSONL files, or a single JSONL file."""
+    if ledger.is_dir():
+        return sorted(ledger.glob(f"{LEDGER_PREFIX}*.jsonl"))
+    return [ledger] if ledger.is_file() else []
+
+
+def ledger_period(record: dict) -> str:
+    """ISO week of the timestamp the rollup buckets by, so a row's file matches its weekly bucket."""
+    for field in ("session_created_at_utc", "recorded_at_utc"):
+        stamp = record.get(field)
+        if isinstance(stamp, str) and stamp and stamp != UNKNOWN:
+            try:
+                year, week, _ = parse_utc(stamp).isocalendar()
+            except ValueError:
+                continue
+            return f"{year}-W{week:02d}"
+    return UNKNOWN
+
+
+def ledger_file_for(ledger_dir: Path, record: dict) -> Path:
+    return ledger_dir / f"{LEDGER_PREFIX}{ledger_period(record)}.jsonl"
+
+
+def iter_ledger_lines(ledger: Path):
+    """Yield (file, line_number, raw_line) across every ledger file in chronological order."""
+    for path in ledger_files(ledger):
+        with path.open("r", encoding="utf-8") as handle:
+            for line_number, raw_line in enumerate(handle, start=1):
+                yield path, line_number, raw_line
 
 
 def normalize_repo_origin(value: str | None) -> str | None:
@@ -272,134 +305,133 @@ def read_ledger(ledger_path: Path, projects: dict[str, dict] | None = None) -> d
     invalid: list[dict] = []
     duplicates: list[dict] = []
     session_markers: list[dict] = []
-    seen_keys: dict[str, int] = {}
+    seen_keys: dict[str, str] = {}
     unmapped: set[str] = set()
     fallback_timestamps = 0
 
-    with ledger_path.open("r", encoding="utf-8") as handle:
-        for line_number, raw_line in enumerate(handle, start=1):
-            line = raw_line.strip()
-            if not line:
+    for source, line_number, raw_line in iter_ledger_lines(ledger_path):
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError as exc:
+            invalid.append({"file": source.name, "line": line_number, "reason": f"invalid JSON: {exc.msg}"})
+            continue
+        if not isinstance(record, dict):
+            invalid.append({"file": source.name, "line": line_number, "reason": "record is not a JSON object"})
+            continue
+
+        key = record.get("record_key")
+        if isinstance(key, str) and key and key != "unknown":
+            first_seen = seen_keys.get(key)
+            if first_seen is not None:
+                duplicates.append({"file": source.name, "line": line_number, "record_key": key, "first_seen": first_seen})
                 continue
+            seen_keys[key] = f"{source.name}:{line_number}"
+
+        errors: list[str] = []
+        stamp_source = "session_created_at_utc"
+        stamp = record.get("session_created_at_utc")
+        if not isinstance(stamp, str) or not stamp or stamp == "unknown":
+            stamp = record.get("recorded_at_utc")
+            stamp_source = "recorded_at_utc"
+        if not isinstance(stamp, str) or not stamp:
+            errors.append("no usable session_created_at_utc or recorded_at_utc")
+            moment = None
+        else:
             try:
-                record = json.loads(line)
-            except json.JSONDecodeError as exc:
-                invalid.append({"line": line_number, "reason": f"invalid JSON: {exc.msg}"})
-                continue
-            if not isinstance(record, dict):
-                invalid.append({"line": line_number, "reason": "record is not a JSON object"})
-                continue
-
-            key = record.get("record_key")
-            if isinstance(key, str) and key and key != "unknown":
-                first_seen = seen_keys.get(key)
-                if first_seen is not None:
-                    duplicates.append({"line": line_number, "record_key": key, "first_seen_line": first_seen})
-                    continue
-                seen_keys[key] = line_number
-
-            errors: list[str] = []
-            stamp_source = "session_created_at_utc"
-            stamp = record.get("session_created_at_utc")
-            if not isinstance(stamp, str) or not stamp or stamp == "unknown":
-                stamp = record.get("recorded_at_utc")
-                stamp_source = "recorded_at_utc"
-            if not isinstance(stamp, str) or not stamp:
-                errors.append("no usable session_created_at_utc or recorded_at_utc")
+                moment = parse_utc(stamp)
+            except ValueError:
+                errors.append(f"unparseable timestamp {stamp!r}")
                 moment = None
-            else:
-                try:
-                    moment = parse_utc(stamp)
-                except ValueError:
-                    errors.append(f"unparseable timestamp {stamp!r}")
-                    moment = None
 
-            session_id = text_or_unknown(record.get("session_id"))
-            repo_name = text_or_unknown(record.get("repo_name"))
-            workspace_path = text_or_unknown(record.get("workspace_path"))
-            repo_origin = normalize_repo_origin(record.get("repo_remote") or record.get("repo_origin"))
-            if repo_name == UNKNOWN:
-                repo_name = repo_name_from_origin(repo_origin)
-            repo_key = (
-                f"origin:{repo_origin}"
-                if repo_origin
-                else f"workspace:{workspace_path}"
-                if workspace_path != UNKNOWN
-                else f"session:{session_id}"
-                if session_id != UNKNOWN
-                else f"record:{key or line_number}"
-            )
-            mapping = projects.get(repo_origin) or projects.get(repo_name) or projects.get(workspace_path)
-            if mapping is None:
-                mapping = {"billing_code": None, "project_name": None, "client": None}
-                unmapped.add(repo_origin or (repo_name if repo_name != UNKNOWN else repo_key))
+        session_id = text_or_unknown(record.get("session_id"))
+        repo_name = text_or_unknown(record.get("repo_name"))
+        workspace_path = text_or_unknown(record.get("workspace_path"))
+        repo_origin = normalize_repo_origin(record.get("repo_remote") or record.get("repo_origin"))
+        if repo_name == UNKNOWN:
+            repo_name = repo_name_from_origin(repo_origin)
+        repo_key = (
+            f"origin:{repo_origin}"
+            if repo_origin
+            else f"workspace:{workspace_path}"
+            if workspace_path != UNKNOWN
+            else f"session:{session_id}"
+            if session_id != UNKNOWN
+            else f"record:{key or line_number}"
+        )
+        mapping = projects.get(repo_origin) or projects.get(repo_name) or projects.get(workspace_path)
+        if mapping is None:
+            mapping = {"billing_code": None, "project_name": None, "client": None}
+            unmapped.add(repo_origin or (repo_name if repo_name != UNKNOWN else repo_key))
 
-            if errors or moment is None:
-                invalid.append({"line": line_number, "reason": "; ".join(errors) or "unusable record"})
+        if errors or moment is None:
+            invalid.append({"file": source.name, "line": line_number, "reason": "; ".join(errors) or "unusable record"})
+            continue
+        if stamp_source != "session_created_at_utc":
+            fallback_timestamps += 1
+
+        scope = {
+            "repo_key": repo_key,
+            "repo_name": repo_name,
+            "repo_origin": repo_origin,
+            "workspace_path": workspace_path,
+            "branch": text_or_unknown(record.get("branch")),
+            **mapping,
+        }
+
+        if record.get("record_kind") == "session_marker":
+            if session_id == UNKNOWN:
+                invalid.append({"file": source.name, "line": line_number, "reason": "session marker has no session_id"})
                 continue
-            if stamp_source != "session_created_at_utc":
-                fallback_timestamps += 1
-
-            scope = {
-                "repo_key": repo_key,
-                "repo_name": repo_name,
-                "repo_origin": repo_origin,
-                "workspace_path": workspace_path,
-                "branch": text_or_unknown(record.get("branch")),
-                **mapping,
-            }
-
-            if record.get("record_kind") == "session_marker":
-                if session_id == UNKNOWN:
-                    invalid.append({"line": line_number, "reason": "session marker has no session_id"})
-                    continue
-                session_markers.append(
-                    {
-                        "session_id": session_id,
-                        "date_utc": moment.date().isoformat(),
-                        "scope": scope,
-                    }
-                )
-                continue
-
-            errors = []
-            credits = numeric_or_none(record.get("estimated_ai_credits"), "estimated_ai_credits", errors)
-            actual = numeric_or_none(record.get("actual_ai_credits"), "actual_ai_credits", errors)
-            basis = record.get("estimate_basis")
-            rate = DEFAULT_USD_PER_AI_CREDIT
-            if isinstance(basis, dict):
-                basis_rate = numeric_or_none(basis.get("usd_per_ai_credit"), "usd_per_ai_credit", errors)
-                if basis_rate:
-                    rate = basis_rate
-            model = text_or_unknown(record.get("model"))
-            tokens = {field: numeric_or_none(record.get(field), field, errors) for field in TOKEN_FIELDS}
-            if errors:
-                invalid.append({"line": line_number, "reason": "; ".join(errors)})
-                continue
-
-            week_key, week_start, week_end = week_bucket(moment)
-            billed_on, period_start, period_end = billing_bucket(moment)
-            rows.append(
+            session_markers.append(
                 {
-                    "line": line_number,
-                    "moment": moment,
                     "session_id": session_id,
                     "date_utc": moment.date().isoformat(),
-                    "credits": credits,
-                    "rate": rate,
-                    "actual": actual,
-                    "model": model,
-                    "app_client": text_or_unknown(record.get("client")),
-                    "tokens": tokens,
-                    "iso_week": week_key,
-                    "week_start_utc": week_start,
-                    "week_end_utc": week_end,
-                    "billed_on": billed_on,
-                    "period_start_utc_inclusive": period_start,
-                    "period_end_utc_exclusive": period_end,
                     "scope": scope,
                 }
             )
+            continue
+
+        errors = []
+        credits = numeric_or_none(record.get("estimated_ai_credits"), "estimated_ai_credits", errors)
+        actual = numeric_or_none(record.get("actual_ai_credits"), "actual_ai_credits", errors)
+        basis = record.get("estimate_basis")
+        rate = DEFAULT_USD_PER_AI_CREDIT
+        if isinstance(basis, dict):
+            basis_rate = numeric_or_none(basis.get("usd_per_ai_credit"), "usd_per_ai_credit", errors)
+            if basis_rate:
+                rate = basis_rate
+        model = text_or_unknown(record.get("model"))
+        tokens = {field: numeric_or_none(record.get(field), field, errors) for field in TOKEN_FIELDS}
+        if errors:
+            invalid.append({"file": source.name, "line": line_number, "reason": "; ".join(errors)})
+            continue
+
+        week_key, week_start, week_end = week_bucket(moment)
+        billed_on, period_start, period_end = billing_bucket(moment)
+        rows.append(
+            {
+                "line": line_number,
+                "moment": moment,
+                "session_id": session_id,
+                "date_utc": moment.date().isoformat(),
+                "credits": credits,
+                "rate": rate,
+                "actual": actual,
+                "model": model,
+                "app_client": text_or_unknown(record.get("client")),
+                "tokens": tokens,
+                "iso_week": week_key,
+                "week_start_utc": week_start,
+                "week_end_utc": week_end,
+                "billed_on": billed_on,
+                "period_start_utc_inclusive": period_start,
+                "period_end_utc_exclusive": period_end,
+                "scope": scope,
+            }
+        )
 
     return {
         "rows": rows,
@@ -474,14 +506,14 @@ def render(summary: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER, help="source JSONL ledger")
+    parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER, help="ledger directory of per-week JSONL files, or one JSONL file")
     parser.add_argument("--out", type=Path, default=DEFAULT_SUMMARY, help="summary JSON to write")
     parser.add_argument("--projects", type=Path, default=DEFAULT_PROJECTS, help="repo -> ACS billing code map")
     parser.add_argument("--check", action="store_true", help="fail if the summary on disk is out of date")
     parser.add_argument("--strict", action="store_true", help="fail if any record is invalid or duplicated")
     args = parser.parse_args(argv)
 
-    if not args.ledger.is_file():
+    if not ledger_files(args.ledger):
         print(f"ledger not found: {args.ledger}", file=sys.stderr)
         return 2
 
@@ -498,10 +530,10 @@ def main(argv: list[str] | None = None) -> int:
         args.out.write_text(rendered, encoding="utf-8")
 
     for item in summary["invalid_records"]:
-        print(f"warning: line {item['line']}: {item['reason']}", file=sys.stderr)
+        print(f"warning: {item['file']}:{item['line']}: {item['reason']}", file=sys.stderr)
     for item in summary["duplicate_record_keys_skipped"]:
         print(
-            f"warning: line {item['line']}: duplicate record_key {item['record_key']} (first seen on line {item['first_seen_line']})",
+            f"warning: {item['file']}:{item['line']}: duplicate record_key {item['record_key']} (first seen at {item['first_seen']})",
             file=sys.stderr,
         )
 

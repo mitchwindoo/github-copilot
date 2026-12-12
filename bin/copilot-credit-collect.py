@@ -33,7 +33,7 @@ attribution = importlib.import_module("session_attribution")
 PRICING_URL = "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing"
 DEFAULT_HOME = Path(os.environ.get("COPILOT_HOME", Path.home() / ".copilot")).expanduser()
 DEFAULT_SESSION_DB = DEFAULT_HOME / "session-store.db"
-DEFAULT_LEDGER = DEFAULT_HOME / "copilot-usage" / "copilot-credit-usage.jsonl"
+DEFAULT_LEDGER = DEFAULT_HOME / "copilot-usage" / "ledger"
 UNKNOWN = "unknown"
 USD_PER_AI_CREDIT = 0.01
 
@@ -434,32 +434,66 @@ def read_ledger_index(path: Path) -> tuple[set[str], set[str], set[str]]:
     record_keys: set[str] = set()
     session_ids: set[str] = set()
     legacy_session_aggregates: set[str] = set()
-    if not path.exists():
-        return record_keys, session_ids, legacy_session_aggregates
-
-    with path.open("r", encoding="utf-8") as handle:
-        for line_number, raw_line in enumerate(handle, 1):
-            if not raw_line.strip():
-                continue
-            try:
-                record = json.loads(raw_line)
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"ledger line {line_number} is invalid JSON; refusing to append") from exc
-            if not isinstance(record, dict):
-                raise ValueError(f"ledger line {line_number} is not an object; refusing to append")
-            key = record.get("record_key")
-            session_id = record.get("session_id")
-            if isinstance(key, str) and key and key != UNKNOWN:
-                record_keys.add(key)
-            if isinstance(session_id, str) and session_id and session_id != UNKNOWN:
-                session_ids.add(session_id)
-                if (
-                    record.get("record_kind") not in {"usage_event", "session_marker"}
-                    and record.get("turn_id") in {None, UNKNOWN}
-                    and str(key).startswith("historical-backfill:")
-                ):
-                    legacy_session_aggregates.add(session_id)
+    for source, line_number, raw_line in rollup.iter_ledger_lines(path):
+        if not raw_line.strip():
+            continue
+        try:
+            record = json.loads(raw_line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{source.name} line {line_number} is invalid JSON; refusing to append") from exc
+        if not isinstance(record, dict):
+            raise ValueError(f"{source.name} line {line_number} is not an object; refusing to append")
+        key = record.get("record_key")
+        session_id = record.get("session_id")
+        if isinstance(key, str) and key and key != UNKNOWN:
+            record_keys.add(key)
+        if isinstance(session_id, str) and session_id and session_id != UNKNOWN:
+            session_ids.add(session_id)
+            if (
+                record.get("record_kind") not in {"usage_event", "session_marker"}
+                and record.get("turn_id") in {None, UNKNOWN}
+                and str(key).startswith("historical-backfill:")
+            ):
+                legacy_session_aggregates.add(session_id)
     return record_keys, session_ids, legacy_session_aggregates
+
+
+def append_lines(ledger: Path, entries: list[tuple[dict, str]]) -> None:
+    """Append raw JSONL lines; a ledger directory routes each to its ISO-week file."""
+    targets: dict[Path, list[str]] = {}
+    for record, line in entries:
+        target = rollup.ledger_file_for(ledger, record) if ledger.suffix != ".jsonl" else ledger
+        targets.setdefault(target, []).append(line)
+    for target, lines in targets.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8", newline="\n") as handle:
+            handle.writelines(lines)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+
+def import_ledger(source: Path, ledger: Path) -> tuple[int, int]:
+    """Merge another system's ledger copy byte-for-byte, skipping record_keys already present anywhere."""
+    existing, _, _ = read_ledger_index(ledger)
+    entries: list[tuple[dict, str]] = []
+    skipped = 0
+    for origin, line_number, raw_line in rollup.iter_ledger_lines(source):
+        if not raw_line.strip():
+            continue
+        try:
+            record = json.loads(raw_line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{origin.name} line {line_number} is invalid JSON; nothing imported") from exc
+        key = record.get("record_key") if isinstance(record, dict) else None
+        if not isinstance(key, str) or not key or key == UNKNOWN:
+            raise ValueError(f"{origin.name} line {line_number} has no record_key; nothing imported")
+        if key in existing:
+            skipped += 1
+            continue
+        existing.add(key)
+        entries.append((record, raw_line if raw_line.endswith("\n") else raw_line + "\n"))
+    append_lines(ledger, entries)
+    return len(entries), skipped
 
 
 def make_usage_record(
@@ -574,7 +608,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--workspace", type=Path, default=Path.cwd(), help="workspace used to discover origin")
     parser.add_argument("--session-db", type=Path, default=DEFAULT_SESSION_DB, help="local Copilot session-store SQLite database")
-    parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER, help="append-only JSONL ledger")
+    parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER,
+                        help="append-only ledger: directory of per-ISO-week JSONL files (default) or one JSONL file")
+    parser.add_argument("--import-ledger", type=Path, metavar="PATH",
+                        help="merge another system's ledger file or directory into --ledger, deduplicated by record_key, then exit")
     parser.add_argument("--dry-run", action="store_true", help="report planned records without appending")
     return parser.parse_args(argv)
 
@@ -586,6 +623,15 @@ def main(argv: list[str] | None = None) -> int:
     session_db = args.session_db.expanduser().resolve()
     ledger_path = args.ledger.expanduser().resolve()
     workspace_root = args.workspace.expanduser().resolve()
+
+    if args.import_ledger:
+        try:
+            imported, skipped = import_ledger(args.import_ledger.expanduser().resolve(), ledger_path)
+        except (OSError, ValueError) as exc:
+            print(f"error: import failed: {exc}", file=sys.stderr)
+            return 2
+        print(f"status=success imported={imported} skipped_existing={skipped}")
+        return 0
 
     if not session_db.is_file():
         print(f"error: session database not found: {session_db}", file=sys.stderr)
@@ -700,11 +746,7 @@ def main(argv: list[str] | None = None) -> int:
     # Step 5: Append complete JSONL rows, sync the file, and verify their idempotency keys.
     try:
         if not args.dry_run and records:
-            with ledger_path.open("a", encoding="utf-8", newline="\n") as handle:
-                for record in records:
-                    handle.write(json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n")
-                handle.flush()
-                os.fsync(handle.fileno())
+            append_lines(ledger_path, [(record, json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n") for record in records])
             written_keys, _, _ = read_ledger_index(ledger_path)
             missing_keys = sorted(record["record_key"] for record in records if record["record_key"] not in written_keys)
             if missing_keys:

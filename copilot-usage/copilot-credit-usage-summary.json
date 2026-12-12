@@ -4468,7 +4468,7 @@
     "sessions_with_usage_records": 756,
     "sessions_without_usage_records": 109
   },
-  "source_ledger": "copilot-credit-usage.jsonl",
+  "source_ledger": "ledger",
   "totals": {
     "actual_ai_credits": 0.0,
     "cache_write_tokens": 680329995.0,

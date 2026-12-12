@@ -235,7 +235,7 @@ def render_html(payload: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--ledger", type=Path, default=rollup.DEFAULT_LEDGER, help="source JSONL ledger")
+    parser.add_argument("--ledger", type=Path, default=rollup.DEFAULT_LEDGER, help="ledger directory of per-week JSONL files, or one JSONL file")
     parser.add_argument("--summary", type=Path, default=rollup.DEFAULT_SUMMARY, help="summary JSON to write")
     parser.add_argument("--projects", type=Path, default=rollup.DEFAULT_PROJECTS, help="repo -> ACS billing code map")
     parser.add_argument("--out", type=Path, default=DEFAULT_REPORT, help="HTML report to write")
@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--open", action="store_true", help="open the report in the default browser when done")
     args = parser.parse_args(argv)
 
-    if not args.ledger.is_file():
+    if not rollup.ledger_files(args.ledger):
         print(f"ledger not found: {args.ledger}", file=sys.stderr)
         return 2
     if not TEMPLATE.is_file():
@@ -266,11 +266,11 @@ def main(argv: list[str] | None = None) -> int:
     write_repo_csv(args.repo_csv, repo_csv_rows)
 
     for item in summary["invalid_records"]:
-        print(f"warning: line {item['line']}: {item['reason']}", file=sys.stderr)
+        print(f"warning: {item['file']}:{item['line']}: {item['reason']}", file=sys.stderr)
     for item in summary["duplicate_record_keys_skipped"]:
         print(
-            f"warning: line {item['line']}: duplicate record_key {item['record_key']} "
-            f"(first seen on line {item['first_seen_line']})",
+            f"warning: {item['file']}:{item['line']}: duplicate record_key {item['record_key']} "
+            f"(first seen at {item['first_seen']})",
             file=sys.stderr,
         )
     for repo in summary["unmapped_repositories"]:
