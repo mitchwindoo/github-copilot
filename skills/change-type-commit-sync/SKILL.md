@@ -2,7 +2,7 @@
 name: change-type-commit-sync
 description: 'Commit and sync repository changes in a focused thread. Use when: user asks to commit modified files by change type, split work into logical commits, write detailed commit messages, push, sync, publish, or update origin after changes.'
 argument-hint: 'Optional: commit style, branch/remote target, files to include or exclude'
-model: gpt-5-mini
+model: mai-code-2-flash
 ---
 
 # Change-Type Commit Sync
@@ -11,7 +11,7 @@ Run a focused Git workflow that reviews modified files, groups them by change ty
 
 ## Model Requirement
 
-Always run this workflow using the GPT-5 mini model. If the current thread is using a different model and the environment supports model selection or subagent model selection, switch to GPT-5 mini before inspecting, staging, committing, or syncing changes. If the environment cannot switch models from within the skill, stop and tell the user that GPT-5 mini must be selected manually before continuing.
+Always run this workflow using MAI Code 2 Flash (`mai-code-2-flash`). If the current thread is using a different model and the environment supports model selection or subagent model selection, switch to MAI Code 2 Flash or delegate this workflow to a subagent using `mai-code-2-flash` before inspecting, staging, committing, or syncing changes. If the environment cannot switch models or select a subagent model, stop and tell the user that MAI Code 2 Flash must be selected manually before continuing.
 
 ## When to Use
 

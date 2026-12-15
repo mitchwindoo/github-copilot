@@ -1,5 +1,26 @@
 # Copilot Instructions: Taste Standard
 
+## Browser automation
+
+Always use Playwright for browser automation and testing. Use Computer Use only
+when the user explicitly requests it; do not select it as a fallback.
+
+## Database migration organization
+
+- For future SQL migration groups, create a descriptive subfolder under the
+  repository's existing migration directory, such as `20261209_feature-name/`.
+- Prefix scripts with zero-padded execution numbers: `001_prerequisites.sql`,
+  `002_schema.sql`, `003_guards.sql`. Determine order from actual dependencies,
+  not dates or alphabetical names.
+- Include a concise group README listing the execution order, prerequisites
+  outside the group, production versus draft/rehearsal status, rerun behavior,
+  and read-only post-migration checks. Flag changes that block existing writes.
+- Keep test, runner, and documentation references consistent with grouped paths.
+  When an installed migration framework requires its own layout or identifiers,
+  preserve that contract and document the group/order without breaking discovery.
+- Do not rename, move, or rewrite existing migrations unless explicitly requested.
+  Numbering is not deployment approval; do not execute migrations automatically.
+
 > **Note:** GitHub Copilot automatically reads this file to set its global behavior. By including this in the `.github` folder, Copilot stops writing generic "slop" code and adheres to the premium Taste Skill standards.
 
 ## The "Anti-Slop" Manifesto for Copilot

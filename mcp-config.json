@@ -1,244 +1,325 @@
 {
-	"mcpServers": {
-		"GitKraken": {
-			"args": [
-				"mcp",
-				"--host=copilot",
-				"--session=kepler"
-			],
-			"command": "C:\\Users\\MitchellLandreth\\AppData\\Local\\GitKrakenCLI\\gk-alpha.exe",
-			"tools": [
-				"*"
-			],
-			"type": "local"
-		},
-		"carefree-core-web-postgres-alarmjournal": {
-			"tools": [
-				"list_schemas",
-				"list_objects",
-				"get_object_details",
-				"execute_sql",
-				"explain_query",
-				"get_top_queries",
-				"analyze_workload_indexes",
-				"analyze_query_indexes",
-				"analyze_db_health"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
-			"args": [
-				"carefree_alarmjournal"
-			]
-		},
-		"carefree-core-web-postgres-am": {
-			"tools": [
-				"list_schemas",
-				"list_objects",
-				"get_object_details",
-				"execute_sql",
-				"explain_query",
-				"get_top_queries",
-				"analyze_workload_indexes",
-				"analyze_query_indexes",
-				"analyze_db_health"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
-			"args": [
-				"carefree_am"
-			]
-		},
-		"carefree-core-web-postgres-audit": {
-			"tools": [
-				"list_schemas",
-				"list_objects",
-				"get_object_details",
-				"execute_sql",
-				"explain_query",
-				"get_top_queries",
-				"analyze_workload_indexes",
-				"analyze_query_indexes",
-				"analyze_db_health"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
-			"args": [
-				"carefree_audit"
-			]
-		},
-		"carefree-core-web-postgres-auth": {
-			"tools": [
-				"list_schemas",
-				"list_objects",
-				"get_object_details",
-				"execute_sql",
-				"explain_query",
-				"get_top_queries",
-				"analyze_workload_indexes",
-				"analyze_query_indexes",
-				"analyze_db_health"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
-			"args": [
-				"carefree_auth"
-			]
-		},
-		"carefree-core-web-postgres-legacy": {
-			"tools": [
-				"list_schemas",
-				"list_objects",
-				"get_object_details",
-				"execute_sql",
-				"explain_query",
-				"get_top_queries",
-				"analyze_workload_indexes",
-				"analyze_query_indexes",
-				"analyze_db_health"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
-			"args": [
-				"carefree_legacy"
-			]
-		},
-		"carefree-core-web-postgres-tracknow": {
-			"tools": [
-				"list_schemas",
-				"list_objects",
-				"get_object_details",
-				"execute_sql",
-				"explain_query",
-				"get_top_queries",
-				"analyze_workload_indexes",
-				"analyze_query_indexes",
-				"analyze_db_health"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
-			"args": [
-				"carefree_tracknow"
-			]
-		},
-		"carefree-core-web-postgres-feedlot": {
-			"tools": [
-				"list_schemas",
-				"list_objects",
-				"get_object_details",
-				"execute_sql",
-				"explain_query",
-				"get_top_queries",
-				"analyze_workload_indexes",
-				"analyze_query_indexes",
-				"analyze_db_health"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
-			"args": [
-				"feedlot_manager"
-			]
-		},
-		"unifi-network": {
-			"tools": [
-				"*"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.local/bin/uvx",
-			"args": [
-				"--python-preference",
-				"system",
-				"unifi-network-mcp@latest"
-			],
-			"env": {
-				"UNIFI_NETWORK_HOST":       "192.168.192.2",
-				"UNIFI_NETWORK_PORT":       "8443",
-				"UNIFI_NETWORK_USERNAME":   "ubnt",
-				"UNIFI_NETWORK_PASSWORD":   "LUFF-tittle9patch",
-				"UNIFI_NETWORK_VERIFY_SSL": "false"
-			}
-		},
-		"unifi-protect": {
-			"tools": [
-				"*"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.local/bin/uvx",
-			"args": [
-				"--python-preference",
-				"system",
-				"unifi-protect-mcp@latest"
-			],
-			"env": {
-				"UNIFI_PROTECT_HOST":       "192.168.195.2",
-				"UNIFI_PROTECT_PORT":       "443",
-				"UNIFI_PROTECT_USERNAME":   "unvr@advancedcontrol.com",
-				"UNIFI_PROTECT_PASSWORD":   "kamal@VICIOUS1gaming7needs",
-				"UNIFI_PROTECT_VERIFY_SSL": "false"
-			}
-		},
-		"unifi-access": {
-			"tools": [
-				"*"
-			],
-			"deferTools": "auto",
-			"type":       "local",
-			"command":    "/Users/mitch/.local/bin/uvx",
-			"args": [
-				"--python-preference",
-				"system",
-				"unifi-access-mcp@latest"
-			],
-			"env": {
-				"UNIFI_ACCESS_HOST":       "192.168.195.2",
-				"UNIFI_ACCESS_PORT":       "12445",
-				"UNIFI_ACCESS_VERIFY_SSL": "false",
-				"UNIFI_ACCESS_API_KEY":    "k9b7LgdVtmQFiVClhS9Xjw"
-			}
-		},
-		"context7": {
-			"tools": [
-				"*"
-			],
-			"type": "http",
-			"url":  "https://mcp.context7.com/mcp"
-		},
-		"playwright": {
-			"tools": [
-				"*"
-			],
-			"type":    "local",
-			"command": "npx",
-			"args": [
-				"-y",
-				"@playwright/mcp@latest"
-			]
-		},
-		"github": {
-			"tools": [
-				"*"
-			],
-			"type":    "local",
-			"command": "docker",
-			"args": [
-				"run",
-				"-i",
-				"--rm",
-				"-e",
-				"GITHUB_PERSONAL_ACCESS_TOKEN",
-				"ghcr.io/github/github-mcp-server"
-			],
-			"env": {
-				"GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_GITHUB_PERSONAL_ACCESS_TOKEN"
-			}
-		}
-	}
+  "mcpServers": {
+    "GitKraken": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "C:\\Users\\MitchellLandreth\\AppData\\Local\\GitKrakenCLI\\gk-alpha.exe",
+      "args": [
+        "mcp",
+        "--host=copilot",
+        "--session=kepler"
+      ]
+    },
+    "carefree-core-web-postgres-alarmjournal": {
+      "tools": [
+        "list_schemas",
+        "list_objects",
+        "get_object_details",
+        "execute_sql",
+        "explain_query",
+        "get_top_queries",
+        "analyze_workload_indexes",
+        "analyze_query_indexes",
+        "analyze_db_health"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
+      "args": [
+        "carefree_alarmjournal"
+      ]
+    },
+    "carefree-core-web-postgres-am": {
+      "tools": [
+        "list_schemas",
+        "list_objects",
+        "get_object_details",
+        "execute_sql",
+        "explain_query",
+        "get_top_queries",
+        "analyze_workload_indexes",
+        "analyze_query_indexes",
+        "analyze_db_health"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
+      "args": [
+        "carefree_am"
+      ]
+    },
+    "carefree-core-web-postgres-audit": {
+      "tools": [
+        "list_schemas",
+        "list_objects",
+        "get_object_details",
+        "execute_sql",
+        "explain_query",
+        "get_top_queries",
+        "analyze_workload_indexes",
+        "analyze_query_indexes",
+        "analyze_db_health"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
+      "args": [
+        "carefree_audit"
+      ]
+    },
+    "carefree-core-web-postgres-auth": {
+      "tools": [
+        "list_schemas",
+        "list_objects",
+        "get_object_details",
+        "execute_sql",
+        "explain_query",
+        "get_top_queries",
+        "analyze_workload_indexes",
+        "analyze_query_indexes",
+        "analyze_db_health"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
+      "args": [
+        "carefree_auth"
+      ]
+    },
+    "carefree-core-web-postgres-legacy": {
+      "tools": [
+        "list_schemas",
+        "list_objects",
+        "get_object_details",
+        "execute_sql",
+        "explain_query",
+        "get_top_queries",
+        "analyze_workload_indexes",
+        "analyze_query_indexes",
+        "analyze_db_health"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
+      "args": [
+        "carefree_legacy"
+      ]
+    },
+    "carefree-core-web-postgres-tracknow": {
+      "tools": [
+        "list_schemas",
+        "list_objects",
+        "get_object_details",
+        "execute_sql",
+        "explain_query",
+        "get_top_queries",
+        "analyze_workload_indexes",
+        "analyze_query_indexes",
+        "analyze_db_health"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
+      "args": [
+        "carefree_tracknow"
+      ]
+    },
+    "carefree-core-web-postgres-feedlot": {
+      "tools": [
+        "list_schemas",
+        "list_objects",
+        "get_object_details",
+        "execute_sql",
+        "explain_query",
+        "get_top_queries",
+        "analyze_workload_indexes",
+        "analyze_query_indexes",
+        "analyze_db_health"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.config/carefree/run-core-web-postgres-mcp.sh",
+      "args": [
+        "feedlot_manager"
+      ]
+    },
+    "unifi-network": {
+      "tools": [
+        "*"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.local/bin/uvx",
+      "args": [
+        "--python-preference",
+        "system",
+        "unifi-network-mcp@latest"
+      ],
+      "env": {
+        "UNIFI_NETWORK_HOST": "192.168.192.2",
+        "UNIFI_NETWORK_PORT": "8443",
+        "UNIFI_NETWORK_USERNAME": "ubnt",
+        "UNIFI_NETWORK_PASSWORD": "LUFF-tittle9patch",
+        "UNIFI_NETWORK_VERIFY_SSL": "false"
+      }
+    },
+    "unifi-protect": {
+      "tools": [
+        "*"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.local/bin/uvx",
+      "args": [
+        "--python-preference",
+        "system",
+        "unifi-protect-mcp@latest"
+      ],
+      "env": {
+        "UNIFI_PROTECT_HOST": "192.168.195.2",
+        "UNIFI_PROTECT_PORT": "443",
+        "UNIFI_PROTECT_USERNAME": "unvr@advancedcontrol.com",
+        "UNIFI_PROTECT_PASSWORD": "kamal@VICIOUS1gaming7needs",
+        "UNIFI_PROTECT_VERIFY_SSL": "false"
+      }
+    },
+    "unifi-access": {
+      "tools": [
+        "*"
+      ],
+      "deferTools": "auto",
+      "type": "local",
+      "command": "/Users/mitch/.local/bin/uvx",
+      "args": [
+        "--python-preference",
+        "system",
+        "unifi-access-mcp@latest"
+      ],
+      "env": {
+        "UNIFI_ACCESS_HOST": "192.168.195.2",
+        "UNIFI_ACCESS_PORT": "12445",
+        "UNIFI_ACCESS_VERIFY_SSL": "false",
+        "UNIFI_ACCESS_API_KEY": "k9b7LgdVtmQFiVClhS9Xjw"
+      }
+    },
+    "context7": {
+      "tools": [
+        "*"
+      ],
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "playwright": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ]
+    },
+    "github": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "ghcr.io/github/github-mcp-server"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_GITHUB_PERSONAL_ACCESS_TOKEN"
+      }
+    },
+    "blender": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+      "args": [
+        "-m",
+        "blmcp",
+        "--transport",
+        "stdio"
+      ],
+      "env": {
+        "BLENDER_MCP_HOST": "localhost",
+        "BLENDER_MCP_PORT": "9876",
+        "BLENDER_PATH": "/Applications/Blender.app/Contents/MacOS/Blender",
+        "PYTHONPATH": "/Users/mitch/Library/Application Support/Blender/5.2/scripts/addons"
+      }
+    },
+    "codebase-memory": {
+      "tools": [
+        "index_repository",
+        "search_graph",
+        "query_graph",
+        "trace_path",
+        "get_code_snippet",
+        "get_file_outline",
+        "get_graph_schema",
+        "compare_graphs",
+        "get_architecture",
+        "search_code",
+        "list_projects",
+        "index_status",
+        "check_index_coverage",
+        "detect_changes"
+      ],
+      "type": "stdio",
+      "command": "/Users/mitch/.local/bin/codebase-memory-mcp",
+      "args": []
+    },
+    "memory": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "npx",
+      "args": [
+        "@modelcontextprotocol/server-memory"
+      ]
+    },
+    "microsoft/markitdown": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "uvx",
+      "args": [
+        "markitdown-mcp@0.0.1a4"
+      ]
+    },
+    "trajectory": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "C:\\Users\\MitchellLandreth\\.trajectory\\bin\\trajectory.exe",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "TRAJECTORY_VSCODE_COPILOT_MCP_MANAGED": "1"
+      }
+    },
+    "1password": {
+      "tools": [
+        "*"
+      ],
+      "type": "local",
+      "command": "1password-mcp",
+      "args": []
+    }
+  }
 }

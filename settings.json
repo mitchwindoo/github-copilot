@@ -1,16 +1,51 @@
 {
-  "extraKnownMarketplaces": {},
+  "extraKnownMarketplaces": {
+    "copilot-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "github/copilot-plugins"
+      },
+      "autoUpdate": true
+    },
+    "superpowers-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers-marketplace"
+      }
+    },
+    "dotnet-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "dotnet/skills"
+      }
+    }
+  },
   "renderMarkdown": true,
   "enabledPlugins": {
-    "power-automate@copilot-plugins": true,
+    "power-automate@copilot-plugins": false,
     "workiq@copilot-plugins": true,
     "microsoft-365-agents-toolkit@copilot-plugins": true,
     "workiq-productivity@copilot-plugins": true,
-    "fabric-skills@copilot-plugins": true
+    "fabric-skills@copilot-plugins": true,
+    "computer-use": true,
+    "superpowers@superpowers-marketplace": true,
+    "agentcouncil@awesome-copilot": true,
+    "browser-use": true,
+    "flowstudio-power-automate@awesome-copilot": true,
+    "dotnet@dotnet-agent-skills": true
   },
   "disabledMcpServers": [
     "powerbi-modeling-mcp",
     "fabric-sqlendpoint",
-    "FabricIQ"
+    "FabricIQ",
+    "carefree-core-web-postgres-feedlot",
+    "carefree-core-web-postgres-tracknow",
+    "carefree-core-web-postgres-legacy",
+    "carefree-core-web-postgres-auth",
+    "carefree-core-web-postgres-audit",
+    "carefree-core-web-postgres-am",
+    "carefree-core-web-postgres-alarmjournal",
+    "GitKraken",
+    "workiq"
   ]
 }

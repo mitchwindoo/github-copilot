@@ -1,12 +1,12 @@
 ---
 name: repo-summary
-description: 'Summarize recent work performed on the repository. Use when: user asks for a changelog, work summary, progress update, standup notes, what changed, recent activity, or commit history summary. Produces a friendly, human-readable summary of git changes grouped by date and type.'
+description: 'Summarize recent repository work by workspace session. Use when: user asks for a changelog, work summary, progress update, standup notes, what changed, recent activity, or commit history summary. Reports each session task, solution, verified result, and in-range commits.'
 argument-hint: 'Optional: time range like "last 3 days", "since Monday", "this sprint"'
 ---
 
 # Repository Work Summary
 
-Produce a clean, human-readable summary of recent changes in the repository based on git history. The output should be understandable by anyone — project managers, stakeholders, or developers — without requiring deep technical knowledge.
+Produce a clean, human-readable summary of recent repository work. The output should be understandable by project managers, stakeholders, and developers.
 
 ## When to Use
 
@@ -14,17 +14,6 @@ Produce a clean, human-readable summary of recent changes in the repository base
 - Generating standup notes or progress updates
 - Creating a changelog for a time period
 - Reviewing work before a meeting or handoff
-
-## Project-Specific Context
-
-When the active repository is `SHD-Ignition-BOI1`, review `tasks/plan.md` before summarizing git history.
-
-- Treat each dated section in `tasks/plan.md` as the primary workstream anchor for that day.
-- Map commit subjects and touched files back to the matching planned items whenever the dates overlap.
-- Use commit messages as evidence, but do not let terse commit wording override a clearer plan item description.
-- If commits do not match any dated checklist item, place them in an `Other Changes` bucket for that day.
-- If a planned item is still unchecked and there is no commit evidence for it, call it out as pending rather than implying it shipped.
-- If there is no relevant dated plan entry for the requested range, fall back to pure git-history summarization.
 
 ## Procedure
 
@@ -37,8 +26,6 @@ Ask the user what period to cover. Offer these common options:
 - Between two commits or branches
 
 If the user doesn't specify, ask before proceeding.
-
-For `SHD-Ignition-BOI1`, also check whether the requested range overlaps a dated section in `tasks/plan.md`. If it does, use that dated section title in the summary heading and keep the bullets organized around the plan items first, then unmatched commits.
 
 ### 2. Gather Git Data
 
@@ -57,7 +44,16 @@ If the user specifies a commit range instead of dates:
 git log <start>..<end> --pretty=format:"%h|%ad|%an|%s" --date=short --name-status
 ```
 
-For `SHD-Ignition-BOI1`, read `tasks/plan.md` alongside the git log before drafting the summary. Use the plan's checked vs unchecked items to distinguish completed work from in-progress or pending work.
+### Gather Workspace Sessions
+
+For the selected time frame, identify sessions associated with the workspace:
+
+- Use local session history by the session summary, repository, created-at, and updated-at fields.
+- Include active or completed sessions whose activity overlaps the selected range.
+- For each session, review the task presented, the implementation or investigation performed, and the resulting evidence.
+- Do not present an inferred or partial result as verified. Use "Verified", "Partially verified", or "Not verified" exactly when needed.
+- Exclude unrelated repositories and sessions that did not work in this workspace.
+- Exclude internal plan-only research unless it materially affected the outcome.
 
 ### 3. Classify Changes
 
@@ -72,12 +68,6 @@ Group the raw changes into these human-friendly categories:
 | **Documentation** | README files, instructions, comments, task notes |
 | **Infrastructure** | Docker, CI/CD, git config, build tooling |
 
-For `SHD-Ignition-BOI1`, perform one more pass before writing:
-
-- Collapse multiple commits under the plan item they advanced.
-- Rewrite cryptic commit subjects using the corresponding plan-item language when that makes the outcome clearer.
-- Preserve meaningful divergences: if the commit clearly exceeded or differed from the plan, mention that explicitly.
-
 ### 4. Format the Summary
 
 Use this structure:
@@ -87,25 +77,36 @@ Use this structure:
 
 ### [Date or Date Range]
 
-**Views & UI**
-- [Plain-language description of what was added/changed/fixed]
-- ...
+#### [Session name or short workstream title]
 
-**Logic & Scripts**
-- [Plain-language description]
-- ...
+**Task presented**
+- [Plain-language description of the request or problem]
 
-[other categories as applicable — skip empty ones]
+**How it was solved**
+- [Implementation, diagnosis, or investigation performed]
+- [Most important supporting decision or change]
 
-**Plan Alignment**
-- Completed: [checked plan items supported by commits]
-- Pending: [unchecked plan items with no supporting commits, only when relevant]
+**Verified result**
+- [Measured or observed result, test, deployment, or live validation]
+- Use "Not verified" when no direct evidence is available.
+
+**Commits**
+- `abc1234` — [Short commit summary]
+- `def5678` — [Short commit summary]
 
 ---
-[Repeat for other dates if multi-day range]
+[Repeat for each session or workstream]
 ```
 
-For `SHD-Ignition-BOI1`, prefer a date-first layout that mirrors `tasks/plan.md`, then summarize the commit-backed outcomes beneath each date.
+For a multi-day range, group sections by date first, then list sessions for that date.
+
+Collapse several sessions into one workstream only when they share the same task and result. Otherwise, list sessions separately.
+
+If a session only investigated or planned work and produced no verified result, say so plainly.
+
+Keep the solution section outcome-focused. Mention implementation detail only where it explains why the result was achieved.
+
+Include commit hashes only for the selected time frame. If no commits occurred, write "No commits in this range."
 
 ### 5. Tone & Language Rules
 
@@ -149,17 +150,16 @@ If the user specifies a different audience, adjust:
 >
 > ### Monday, Jan 13
 >
-> **Views & UI**
-> - Added a new operator dashboard showing real-time line status
-> - Fixed the navigation menu not highlighting the active page
+> #### Operator dashboard
 >
-> **Logic & Scripts**
-> - Set up automatic fault detection for the RTM line
+> **Task presented**
+> - Fix the operator dashboard so active line status is visible at a glance.
 >
-> ### Tuesday, Jan 14
+> **How it was solved**
+> - Updated the dashboard status view and aligned the navigation highlight with the active page.
 >
-> **Data & Queries**
-> - Added queries to pull tool life data from the ERP system
+> **Verified result**
+> - Verified: the dashboard displayed current line status and the active navigation item after a local browser check.
 >
-> **Configuration**
-> - Updated session timeout from 30 min to 60 min
+> **Commits**
+> - `abc1234` — Added operator dashboard status and navigation updates

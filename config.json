@@ -4,62 +4,154 @@
   "firstLaunchAt": "2026-07-24T18:07:01.417Z",
   "installedPlugins": [
     {
-      "name": "power-automate",
-      "marketplace": "copilot-plugins",
-      "installed_at": "2026-09-17T15:44:19.531Z",
-      "enabled": true,
-      "version": "3.0.5",
-      "cache_path": "C:\\Users\\MitchellLandreth\\.copilot\\installed-plugins\\copilot-plugins\\power-automate",
-      "source_sha": "7817e939b31746643ac633e445076141a3e8d17bb76092b206661aa036e2f8ab"
-    },
-    {
-      "name": "workiq",
-      "marketplace": "copilot-plugins",
-      "installed_at": "2026-09-17T15:44:38.307Z",
-      "enabled": true,
-      "version": "2.0.2",
-      "cache_path": "C:\\Users\\MitchellLandreth\\.copilot\\installed-plugins\\copilot-plugins\\workiq",
-      "source_sha": "2ba688ed71d1373b91c4ebe668b70407d917dbeb6f489d7a43194491a0437182"
-    },
-    {
-      "name": "microsoft-365-agents-toolkit",
-      "marketplace": "copilot-plugins",
-      "installed_at": "2026-09-17T15:44:42.004Z",
-      "enabled": true,
-      "version": "1.3.1",
-      "cache_path": "C:\\Users\\MitchellLandreth\\.copilot\\installed-plugins\\copilot-plugins\\microsoft-365-agents-toolkit",
-      "source_sha": "572d048354058f4f2e9f8f70437ceb5ab45a6624af95cb6896cfdcfc00daa341"
-    },
-    {
-      "name": "workiq-productivity",
-      "marketplace": "copilot-plugins",
-      "installed_at": "2026-09-17T15:44:48.110Z",
-      "enabled": true,
-      "version": "1.0.0",
-      "cache_path": "C:\\Users\\MitchellLandreth\\.copilot\\installed-plugins\\copilot-plugins\\workiq-productivity",
-      "source_sha": "e8c6f6061ea72c2c2208913a52fd294c3c45b526cfc400f16822d8ab1f6f9160"
-    },
-    {
-      "name": "fabric-skills",
-      "marketplace": "copilot-plugins",
-      "installed_at": "2026-09-17T15:44:50.263Z",
-      "enabled": true,
-      "version": "0.3.17",
-      "cache_path": "C:\\Users\\MitchellLandreth\\.copilot\\installed-plugins\\copilot-plugins\\fabric-skills",
-      "source_sha": "96ac976e048aafb6880f153b559ae7505ca2dc2a280893121ba18e2cf6152886"
-    },
-    {
       "name": "security-best-practices",
       "marketplace": "",
-      "version": "1.0.0",
       "installed_at": "2026-09-17T15:47:52.6262165Z",
-      "cache_path": "C:\\Users\\MitchellLandreth\\.copilot\\installed-plugins\\_direct\\github--awesome-copilot--plugins-security-best-practices",
       "enabled": true,
+      "version": "1.0.0",
+      "cache_path": "C:\\Users\\MitchellLandreth\\.copilot\\installed-plugins\\_direct\\github--awesome-copilot--plugins-security-best-practices",
       "source": {
         "source": "github",
         "repo": "github/awesome-copilot",
         "path": "plugins/security-best-practices"
       }
+    },
+    {
+      "name": "superpowers",
+      "marketplace": "superpowers-marketplace",
+      "installed_at": "2026-10-29T22:52:36.768395Z",
+      "enabled": false,
+      "version": "7.0.1",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/superpowers-marketplace/superpowers",
+      "source_sha": "09e0da917e59f7a252fccb202a534d97c8cb838db1dbbaad1d25e0a1b55bec35"
+    },
+    {
+      "name": "agentcouncil",
+      "marketplace": "awesome-copilot",
+      "installed_at": "2026-11-02T17:24:22.439408Z",
+      "enabled": true,
+      "version": "2.0.0",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/awesome-copilot/agentcouncil",
+      "source_sha": "464a632ce531cee31186c01dd64f340f3137418c1d234a37f631a41ebff5b5b1"
+    },
+    {
+      "name": "workiq-productivity",
+      "marketplace": "copilot-plugins",
+      "installed_at": "2026-11-28T23:49:50.655Z",
+      "enabled": true,
+      "version": "1.0.0",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/copilot-plugins/workiq-productivity",
+      "source_sha": "c1e92f44e36028ec682646f0dc4492a672b7655d2374361bee5c8d9ef298dba6",
+      "installed_source": {
+        "source": "github",
+        "repo": "github/copilot-plugins"
+      }
+    },
+    {
+      "name": "flowstudio-power-automate",
+      "marketplace": "awesome-copilot",
+      "installed_at": "2026-12-02T06:51:18.614788Z",
+      "enabled": true,
+      "version": "2.1.0",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/awesome-copilot/flowstudio-power-automate",
+      "source_sha": "d28046135dbd073f73d7d165b3ca398f94eef5a019afeaf881ea1585bee10658",
+      "installed_source": {
+        "source": "github",
+        "repo": "github/awesome-copilot",
+        "ref": "marketplace"
+      }
+    },
+    {
+      "name": "power-automate",
+      "marketplace": "copilot-plugins",
+      "installed_at": "2026-12-07T16:47:36.307Z",
+      "enabled": false,
+      "version": "3.2.15",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/copilot-plugins/power-automate",
+      "source_sha": "8bbb9330e580ff46e3d7c3c3d88e49fd5d9e75614dd205086f106a96a1b46ea6",
+      "installed_source": {
+        "source": "github",
+        "repo": "github/copilot-plugins"
+      }
+    },
+    {
+      "name": "microsoft-365-agents-toolkit",
+      "marketplace": "copilot-plugins",
+      "installed_at": "2026-12-10T00:28:33.161Z",
+      "enabled": true,
+      "version": "1.4.0",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/copilot-plugins/microsoft-365-agents-toolkit",
+      "source_sha": "876539ef0f4d3c4f9f3be70c89f689320f89ec028e194b6b02a0885628da5c3f",
+      "installed_source": {
+        "source": "github",
+        "repo": "github/copilot-plugins"
+      }
+    },
+    {
+      "name": "fabric-skills",
+      "marketplace": "copilot-plugins",
+      "installed_at": "2026-12-10T16:06:29.788Z",
+      "enabled": true,
+      "version": "0.3.25",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/copilot-plugins/fabric-skills",
+      "source_sha": "271ad961e01a77dcd49aff055348e9451e9cc93ef50c18d85f27a42a9b6e21f4",
+      "installed_source": {
+        "source": "github",
+        "repo": "github/copilot-plugins"
+      }
+    },
+    {
+      "name": "core",
+      "marketplace": "acs-skills",
+      "installed_at": "2026-12-15T16:48:52.088359Z",
+      "enabled": false,
+      "version": "1.2.0",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/acs-skills/core",
+      "source_sha": "09a8fd13e51f52617f1ca7675deb140d9ad64523aeab5c4461497aa703e94215",
+      "installed_source": {
+        "source": "github",
+        "repo": "advancedcontrolsystems/copilot-skills"
+      }
+    },
+    {
+      "name": "workiq",
+      "marketplace": "copilot-plugins",
+      "installed_at": "2026-12-15T17:58:08.658Z",
+      "enabled": true,
+      "version": "3.7.3",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/copilot-plugins/workiq",
+      "source_sha": "bd36c5a7afd6e2faca710f0da752ec254adb1ca413950d3efade53de4d67f769",
+      "installed_source": {
+        "source": "github",
+        "repo": "github/copilot-plugins"
+      }
+    },
+    {
+      "name": "dotnet",
+      "marketplace": "dotnet-agent-skills",
+      "version": "0.2.8",
+      "installed_at": "2026-12-15T17:58:20.522898Z",
+      "cache_path": "/Users/mitch/.copilot/installed-plugins/dotnet-agent-skills/dotnet",
+      "installed_source": {
+        "source": "github",
+        "repo": "dotnet/skills"
+      },
+      "source_sha": "9f7b56a3eefac256d5a9b6cfc26d6b7fe8c83135b042f6030ca2ac54e722552b",
+      "enabled": true
     }
+  ],
+  "retiredMarketplacesMigrated": [
+    "copilot-plugins"
+  ],
+  "trustedFolders": [
+    "/Users/mitch/Git-Local/SHD-Ignition-BOI1",
+    "/Users/mitch/.copilot",
+    "/Users/mitch/Git-Local/copilot-skills",
+    "/Users/mitch/Git-Local/SHD-BOI-Line",
+    "/Users/mitch/Git-Local/carefree-systems",
+    "/Users/mitch/Git-Local/plc-covia-emmett",
+    "/Users/mitch/Git-Local/minecraft-mcp",
+    "/Users/mitch/Git-Local/ignition-covia-emmett",
+    "/Users/mitch/Git-Local/ignition-mcp-dev"
   ]
 }
